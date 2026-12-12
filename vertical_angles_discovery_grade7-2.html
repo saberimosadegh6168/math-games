@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>بازی کشف زاویه‌های متقابل به رأس</title>
+<style>
+:root{--ink:#20304a;--blue:#2878d0;--purple:#8b55c7;--green:#16865b;--orange:#e18a21;--bg:#f4f7fc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Tahoma,Arial,sans-serif;color:var(--ink);line-height:1.8}
+.wrap{max-width:980px;margin:auto;padding:16px}
+header{background:linear-gradient(120deg,#214b82,#397fba);color:white;border-radius:20px;padding:18px 22px;text-align:center;box-shadow:0 6px 18px #18395b22}
+h1{font-size:clamp(21px,4vw,30px);margin:0 0 5px}
+header p{margin:0;font-size:14px}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:14px;margin-top:14px}
+.card{background:white;border-radius:18px;padding:16px;box-shadow:0 4px 16px #20304a12}
+.stage-title{font-weight:bold;font-size:18px;margin-bottom:8px}
+canvas{width:100%;height:auto;display:block;touch-action:none;border-radius:14px;background:#fbfdff;border:1px solid #e4ebf4}
+.hint{font-size:13px;color:#62718a;margin:7px 2px 0}
+.equation{margin:12px 0 2px;padding:12px 10px;border:2px solid #d9c7ef;border-radius:14px;background:#faf6ff;text-align:center}
+.equation .formula{font-size:clamp(18px,4vw,25px);font-weight:bold;color:#63399a;direction:ltr;unicode-bidi:isolate;display:block;margin:4px 0}
+.equation small{color:#665477}
+.control{margin:12px 0}
+label{font-weight:bold;display:flex;justify-content:space-between;gap:8px}
+input[type=range]{width:100%;accent-color:#2878d0;margin:10px 0}
+button{border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:bold;cursor:pointer;background:#e8f1fb;color:#235b91}
+button.primary{background:#2878d0;color:white}
+button:active{transform:scale(.98)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.readings{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.reading{border-radius:13px;padding:10px;text-align:center;background:#f1eafa;border:1px solid #dfcef2}
+.reading b{display:block;font-size:24px;color:#7540a8;direction:ltr}
+.reading small{font-size:12px}
+.total{margin-top:9px;background:#fff4df;border:1px solid #f4d7a4;border-radius:13px;padding:11px;text-align:center}
+.total b{font-size:25px;direction:ltr;display:block;color:#a65d08}
+.rule{margin-top:12px;padding:12px;border-radius:13px;background:#eef7f3;border:1px solid #cce8da}
+.rule strong{color:#14734d}
+.question{margin-top:12px;padding:12px;border-radius:13px;background:#f3f6fb}
+.answer{margin-top:8px;font-weight:bold;min-height:28px}
+.pill{display:inline-block;border-radius:30px;padding:2px 9px;background:#e7eef8;font-size:12px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.wrap{padding:10px}.card{padding:13px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>بازی کشف زاویه‌های متقابل به رأس</h1>
+<p>خط را بچرخان، زاویه‌ها را ببین و خودت قانون را کشف کن!</p>
+</header>
+
+<div class="grid">
+<section class="card">
+<div class="stage-title">۱) خط متحرک را بچرخان</div>
+<canvas id="board" width="700" height="500" aria-label="دو خط متقاطع و زاویه‌های روبه‌رو"></canvas>
+<div class="hint">با انگشت یا ماوس یکی از دو دستگیرهٔ آبی را بگیر و خط متحرک را حول نقطهٔ برخورد بچرخان؛ یا از نوار زیر استفاده کن.</div>
+<div class="equation" aria-live="polite"><b>جمع دو زاویهٔ متقابل به رأس</b><span class="formula" id="equation">∠AOB + ∠COD = 35° + 35° = 70°</span><small>نام دو زاویه و مجموع آن‌ها هم‌زمان با چرخش تغییر می‌کند.</small></div>
+<div class="control">
+<label for="turn"><span>میزان چرخش خط آبی</span><span id="degLabel" dir="ltr">35°</span></label>
+<input id="turn" type="range" min="5" max="175" value="35">
+</div>
+<div class="btns">
+<button class="primary" id="rightAngle">عمود کن (۹۰°)</button>
+<button id="openAngle">زاویه را بازتر کن</button>
+<button id="reset">شروع دوباره</button>
+</div>
+</section>
+
+<aside class="card">
+<div class="stage-title">۲) اندازه‌ها را دنبال کن</div>
+<div><span class="pill">زاویه‌های روبه‌رو با رنگ بنفش</span></div>
+<div class="readings">
+<div class="reading"><small>زاویهٔ روبه‌رو اول</small><b id="a1">35°</b></div>
+<div class="reading"><small>زاویهٔ روبه‌رو دوم</small><b id="a2">35°</b></div>
+</div>
+<div class="total">
+<span>مجموع دو زاویهٔ روبه‌رو</span>
+<b id="sum">70°</b>
+<small id="sumNote">مجموع با چرخش تغییر می‌کند.</small>
+</div>
+<div class="rule">
+<strong>نکتهٔ کشف‌شدنی:</strong>
+<p style="margin:5px 0 0">دو زاویهٔ متقابل به رأس همیشه <b>با هم برابرند</b>؛ اما مجموع آن‌ها همیشه ۱۸۰ درجه نیست. وقتی دو خط بر هم عمود شوند، هر دو زاویه ۹۰ درجه و مجموعشان ۱۸۰ درجه می‌شود.</p>
+</div>
+</aside>
+</div>
+
+<section class="card" style="margin-top:14px">
+<div class="stage-title">۳) خودت نتیجه را پیدا کن</div>
+<div class="question">
+<b>آزمایش:</b> خط آبی را آن‌قدر بچرخان تا دو خط بر هم عمود شوند.
+<div class="answer" id="discovery">آیا می‌توانی هر دو زاویهٔ بنفش را ۹۰ درجه کنی؟</div>
+</div>
+<div class="question">
+<b>فکر کن:</b> اگر اندازهٔ یکی از دو زاویهٔ روبه‌رو ۴۰ درجه باشد، اندازهٔ زاویهٔ روبه‌روی آن چند درجه است؟
+<div class="btns" style="margin-top:8px">
+<button class="quiz" data-v="40">۴۰ درجه</button>
+<button class="quiz" data-v="140">۱۴۰ درجه</button>
+<button class="quiz" data-v="90">۹۰ درجه</button>
+</div>
+<div class="answer" id="quizAnswer"></div>
+</div>
+<div class="question">
+<b>چالش پایانی:</b> کدام عبارت درست است؟
+<div class="btns" style="margin-top:8px;flex-direction:column;align-items:stretch">
+<button class="claim" data-v="wrong">مجموع هر دو زاویهٔ متقابل به رأس همیشه ۱۸۰ درجه است.</button>
+<button class="claim" data-v="right">دو زاویهٔ متقابل به رأس برابرند؛ اگر هر کدام ۹۰ درجه باشند، مجموعشان ۱۸۰ درجه است.</button>
+</div>
+<div class="answer" id="claimAnswer"></div>
+</div>
+</section>
+</div>
+<script>
+const canvas=document.getElementById('board'),ctx=canvas.getContext('2d');
+const slider=document.getElementById('turn');
+const cx=350,cy=250,L=205;
+let angle=35,drag=false;
+const rad=d=>d*Math.PI/180;
+function line(x1,y1,x2,y2,color,width=5){
+ ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.stroke();
+}
+function sector(start,end,fill){
+ // angles measured from positive x axis, canvas y is downward
+ ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,76,rad(start),rad(end),false);ctx.closePath();
+ ctx.fillStyle=fill;ctx.fill();
+}
+function text(t,x,y,color='#26364d',size=19){
+ ctx.fillStyle=color;ctx.font=`bold ${size}px Tahoma`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,x,y);
+}
+function draw(){
+ ctx.clearRect(0,0,700,500);
+ // subtle grid
+ ctx.strokeStyle='#edf1f7';ctx.lineWidth=1;
+ for(let x=30;x<700;x+=35){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,500);ctx.stroke()}
+ for(let y=25;y<500;y+=35){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(700,y);ctx.stroke()}
+ // The moving line rotates about the fixed intersection O.
+ const t=rad(angle),dx=Math.cos(t)*L,dy=Math.sin(t)*L;
+ // Matching purple sectors: ∠AOB (lower-right) and ∠COD (upper-left).
+ sector(0,angle,'rgba(139,85,199,.30)');
+ sector(180,180+angle,'rgba(139,85,199,.30)');
+ // The other pair is shown in teal for contrast.
+ sector(angle,180,'rgba(35,155,145,.13)');
+ sector(180+angle,360,'rgba(35,155,145,.13)');
+ // Fixed line: both opposite rays share the same orange color.
+ line(cx-L,cy,cx+L,cy,'#e18a21',7);
+ // Moving line: both opposite rays share the same blue color.
+ line(cx-dx,cy-dy,cx+dx,cy+dy,'#2878d0',7);
+ // Draggable handles on both ends of the moving line.
+ for(const [x,y] of [[cx-dx,cy-dy],[cx+dx,cy+dy]]){
+  ctx.beginPath();ctx.arc(x,y,12,0,Math.PI*2);ctx.fillStyle='#2878d0';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=3;ctx.stroke();
+ }
+ // Point O and the four named points on the rays.
+ ctx.beginPath();ctx.arc(cx,cy,7,0,Math.PI*2);ctx.fillStyle='#26364d';ctx.fill();
+ text('A',cx+L+14,cy-15,'#a8660d',17);
+ text('C',cx-L-14,cy-15,'#a8660d',17);
+ text('B',cx+dx+15,cy+dy+13,'#246db6',17);
+ text('D',cx-dx-15,cy-dy-13,'#246db6',17);
+ // Angle names and live measures, placed inside their matching purple sectors.
+ text('∠AOB',cx+105*Math.cos(rad(angle/2)),cy+105*Math.sin(rad(angle/2))-20,'#63399a',17);
+ text(angle+'°',cx+105*Math.cos(rad(angle/2)),cy+105*Math.sin(rad(angle/2))+8,'#63399a',20);
+ text('∠COD',cx+105*Math.cos(rad(180+angle/2)),cy+105*Math.sin(rad(180+angle/2))-20,'#63399a',17);
+ text(angle+'°',cx+105*Math.cos(rad(180+angle/2)),cy+105*Math.sin(rad(180+angle/2))+8,'#63399a',20);
+ // Names of the fixed and moving lines.
+ text('خط ثابت',cx+150,cy+25,'#a8660d',14);
+ text('خط متحرک',cx+dx*.66+25,cy+dy*.66+25,'#246db6',14);
+ text('O',cx-15,cy+20,'#26364d',16);
+}
+function update(v){
+ angle=Math.max(5,Math.min(175,Math.round(v)));
+ slider.value=angle;
+ document.getElementById('degLabel').textContent=angle+'°';
+ document.getElementById('a1').textContent=angle+'°';
+ document.getElementById('a2').textContent=angle+'°';
+ document.getElementById('sum').textContent=(2*angle)+'°';
+ document.getElementById('equation').textContent='∠AOB + ∠COD = '+angle+'° + '+angle+'° = '+(2*angle)+'°';
+ const note=document.getElementById('sumNote');
+ const discovery=document.getElementById('discovery');
+ if(angle===90){
+  note.textContent='آفرین! دو زاویهٔ روبه‌رو هر کدام ۹۰° هستند و مجموعشان ۱۸۰° شد.';
+  discovery.textContent='آفرین! دو خط عمودند؛ هر زاویه ۹۰° و مجموع دو زاویه ۱۸۰° است.';
+ }else{
+  note.textContent='مجموع این دو زاویه برابر دو برابر اندازهٔ یکی از آن‌هاست.';
+  discovery.textContent='هنوز نه! زاویهٔ روبه‌روها '+angle+'° است. خط را کمی بچرخان تا به ۹۰° برسی.';
+ }
+ draw();
+}
+slider.addEventListener('input',e=>update(e.target.value));
+document.getElementById('rightAngle').onclick=()=>update(90);
+document.getElementById('openAngle').onclick=()=>update(Math.min(175,angle+10));
+document.getElementById('reset').onclick=()=>update(35);
+document.querySelectorAll('.quiz').forEach(b=>b.onclick=()=>{
+ document.getElementById('quizAnswer').textContent=b.dataset.v==='40'?'درست است! زاویه‌های متقابل به رأس با هم برابرند.':'دوباره فکر کن؛ زاویه‌های روبه‌رو برابرند.';
+ document.getElementById('quizAnswer').style.color=b.dataset.v==='40'?'#16865b':'#c0392b';
+});
+document.querySelectorAll('.claim').forEach(b=>b.onclick=()=>{
+ const ok=b.dataset.v==='right';
+ document.getElementById('claimAnswer').textContent=ok?'آفرین، درست انتخاب کردی! مجموع دو زاویهٔ متقابل به رأس همیشه ۱۸۰° نیست.':'این عبارت همیشه درست نیست؛ زاویه‌های متقابل به رأس برابرند، نه لزوماً مکمل.';
+ document.getElementById('claimAnswer').style.color=ok?'#16865b':'#c0392b';
+});
+function pointerAngle(e){
+ const r=canvas.getBoundingClientRect();
+ const x=(e.clientX-r.left)*canvas.width/r.width-cx;
+ const y=(e.clientY-r.top)*canvas.height/r.height-cy;
+ let d=Math.atan2(y,x)*180/Math.PI;
+ // map line direction to acute/obtuse orientation 5..175
+ if(d<0)d+=360;
+ if(d>180)d-=180;
+ return Math.max(5,Math.min(175,d));
+}
+canvas.addEventListener('pointerdown',e=>{
+ const r=canvas.getBoundingClientRect();
+ const x=(e.clientX-r.left)*canvas.width/r.width, y=(e.clientY-r.top)*canvas.height/r.height;
+ const t=rad(angle), dx=Math.cos(t)*L, dy=Math.sin(t)*L;
+ const near=(px,py)=>Math.hypot(x-px,y-py)<34;
+ if(near(cx+dx,cy+dy)||near(cx-dx,cy-dy)){drag=true;canvas.setPointerCapture(e.pointerId);update(pointerAngle(e));}
+});
+canvas.addEventListener('pointermove',e=>{if(drag)update(pointerAngle(e))});
+canvas.addEventListener('pointerup',()=>drag=false);
+canvas.addEventListener('pointercancel',()=>drag=false);
+update(35);
+</script>
+</body>
+</html>
